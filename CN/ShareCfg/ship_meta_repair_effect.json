@@ -333,5 +333,10 @@
 "6702":{"effect_attr":[["durability",45],["antiaircraft",5],["hit",0],["dodge",0]],"effect_desc":"","effect_dialog":[],"id":6702},
 "6703":{"effect_attr":[["durability",60],["antiaircraft",6],["hit",23],["dodge",24]],"effect_desc":"","effect_dialog":[],"id":6703},
 "6704":{"effect_attr":[["durability",75],["antiaircraft",8],["hit",0],["dodge",0]],"effect_desc":"","effect_dialog":[],"id":6704},
-"6705":{"effect_attr":[["durability",91],["antiaircraft",8],["hit",34],["dodge",36]],"effect_desc":"","effect_dialog":[],"id":6705}
+"6705":{"effect_attr":[["durability",91],["antiaircraft",8],["hit",34],["dodge",36]],"effect_desc":"","effect_dialog":[],"id":6705},
+"6801":{"effect_attr":[["durability",37],["antiaircraft",3],["hit",0],["dodge",0]],"effect_desc":"","effect_dialog":[],"id":6801},
+"6802":{"effect_attr":[["durability",56],["antiaircraft",4],["hit",0],["dodge",0]],"effect_desc":"","effect_dialog":[],"id":6802},
+"6803":{"effect_attr":[["durability",74],["antiaircraft",5],["hit",20],["dodge",32]],"effect_desc":"","effect_dialog":[],"id":6803},
+"6804":{"effect_attr":[["durability",93],["antiaircraft",7],["hit",0],["dodge",0]],"effect_desc":"","effect_dialog":[],"id":6804},
+"6805":{"effect_attr":[["durability",111],["antiaircraft",8],["hit",31],["dodge",49]],"effect_desc":"","effect_dialog":[],"id":6805}
 }
