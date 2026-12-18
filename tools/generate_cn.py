@@ -17,12 +17,21 @@ SPEC = ROOT / 'schema'
 SERVER_SOURCE = ROOT / 'CN/server'
 AUTO_DIRS = {'ShareCfg', 'sharecfgdata', 'GameCfg'}
 RESOURCE_DIRS = AUTO_DIRS | {'server'}
+# The upstream decompiler leaves only this comment when a file fails to decompile.
+DECOMPILE_FAILED = '-- Decompile failed'
+
+
+class DecompileFailed(Exception):
+    """The upstream Lua for a table is a decompiler failure stub, not data."""
 
 
 def new_lua(name):
     lua = LuaRuntime(register_eval=False, register_builtins=False)
     lua.execute('os=nil; io=nil; package=nil; debug=nil; require=nil; dofile=nil; loadfile=nil; load=nil; python=nil')
     lua.execute('pg={base={}}; ShipType={MainShipType={4,5}}')
+    # Some decompilers write a Lua 5.1 global lookup as getfenv(1)["name"] (e.g. a value the game data spells
+    # with full-width quotes, which the game itself reads as an undefined global, i.e. nil).
+    lua.execute('getfenv=function() return _G end')
     lua.globals().pg.base[name] = lua.table()
     return lua
 
@@ -30,6 +39,8 @@ def new_lua(name):
 def execute(lua, source):
     # Adjacent decompiler IIFEs must be separated, otherwise Lua chains calls.
     text = source.read_text(encoding='utf-8-sig')
+    if text.lstrip().startswith(DECOMPILE_FAILED):
+        raise DecompileFailed(f'{source.name}: {text.strip().splitlines()[-1].lstrip("- ")}')
     text = re.sub(r'(?m)^(\s*)\(function\s*\(', r'\1;(function (', text)
     return lua.execute(text, name=str(source))
 
@@ -111,13 +122,53 @@ def write_json(file, value):
     file.write_bytes((json.dumps(value, ensure_ascii=False, indent=2) + '\n').encode('utf-8'))
 
 
-def generate(lua_root, output, reference_cn=None):
+def cn_dir(lua_root):
+    """AzurLaneLuaScripts-style repositories keep the CN client under CN/, AzurLaneLuaCN under lua/."""
+    for name in ('CN', 'lua'):
+        if (lua_root / name / 'sharecfg').is_dir():
+            return lua_root / name
+    raise FileNotFoundError(f'No CN Lua (CN/ or lua/) under {lua_root}')
+
+
+def repository(lua_root):
+    url = subprocess.check_output(['git', '-C', str(lua_root), 'remote', 'get-url', 'origin'], text=True).strip()
+    return re.sub(r'(\.git)?/*$', '', re.sub(r'^.*github\.com[:/]', '', url))
+
+
+def describe(lua_root):
+    revision = subprocess.check_output(['git', '-C', str(lua_root), 'rev-parse', 'HEAD'], text=True).strip()
+    version = (lua_root / 'versions/CN.txt').read_text(encoding='utf-8').strip()
+    return {'repository': repository(lua_root), 'commit': revision, 'version': version}
+
+
+def generate(lua_roots, output, reference_cn=None, previous_cn=None):
+    """`lua_roots` in priority order: a table comes from the first root whose Lua decompiled; if none did,
+    the previous generated table is kept until upstream decompiles the file again."""
     spec = json.loads((SPEC / 'manifest.json').read_text(encoding='utf-8'))
+    primary, fallbacks = lua_roots[0], lua_roots[1:]
+    from_fallback, kept = {}, []
     for relative, rule in spec['tables'].items():
-        value = collect(lua_root / 'CN', relative, rule)
         file = output / 'CN' / relative
         file.parent.mkdir(parents=True, exist_ok=True)
-        file.write_bytes(encode_table(value))
+        failures = []
+        for root in lua_roots:
+            try:
+                value = collect(cn_dir(root), relative, rule)
+            except (DecompileFailed, FileNotFoundError, ValueError) as failure:
+                failures.append(f'{root.name}: {failure}')
+                continue
+            file.write_bytes(encode_table(value))
+            if root != primary:
+                from_fallback.setdefault(repository(root), []).append(relative)
+                print(f'::warning::{relative}: {"; ".join(failures)}; taken from {repository(root)}')
+            break
+        else:
+            previous = previous_cn / relative if previous_cn else None
+            if previous is None or not previous.is_file():
+                raise ValueError(f'{relative}: no usable Lua ({"; ".join(failures)}) and no previous table exists')
+            shutil.copyfile(previous, file)
+            kept.append(relative)
+            print(f'::warning::{relative}: no usable Lua ({"; ".join(failures)}); kept the previous table')
     if reference_cn:
         files = inventory(output / 'CN', AUTO_DIRS)
         expected = inventory(reference_cn, AUTO_DIRS)
@@ -129,9 +180,13 @@ def generate(lua_root, output, reference_cn=None):
         print(f'CN byte comparison passed: {len(files)} files')
     # Handwritten inputs are maintained in the repository and copied byte for byte.
     shutil.copytree(SERVER_SOURCE, output / 'CN/server')
-    revision = subprocess.check_output(['git', '-C', str(lua_root), 'rev-parse', 'HEAD'], text=True).strip()
-    version = (lua_root / 'versions/CN.txt').read_text(encoding='utf-8').strip()
-    source = {'repository': 'AzurLaneTools/AzurLaneLuaScripts', 'commit': revision, 'version': version}
+    source = describe(primary)
+    for root in fallbacks:
+        tables = from_fallback.get(repository(root))
+        if tables:
+            source.setdefault('fallback', []).append({**describe(root), 'tables': tables})
+    if kept:
+        source['kept_previous'] = kept
     write_json(output / 'source.json', {'AzurLaneLuaScripts': source})
     return sum(file.is_file() for file in (output / 'CN').rglob('*'))
 
@@ -168,17 +223,19 @@ def publish(staged, output, server_source):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--lua-root', type=Path, default=Path('AzurLaneLuaScripts'))
+    parser.add_argument('--lua-root', type=Path, action='append',
+                        help='Lua repository checkout; repeat for fallbacks in priority order (default: AzurLaneLuaScripts)')
     parser.add_argument('--out', type=Path, default=ROOT)
     parser.add_argument('--force', action='store_true')
     parser.add_argument('--reference-cn', type=Path)
     parser.add_argument('--zip', type=Path)
     parser.add_argument('--package-only', action='store_true')
     args = parser.parse_args()
-    out, lua_root = args.out.resolve(), args.lua_root.resolve()
+    out = args.out.resolve()
+    lua_roots = [root.resolve() for root in (args.lua_root or [Path('AzurLaneLuaScripts')])]
     if not args.package_only:
         destination = out / 'CN'
-        inputs = [lua_root / 'CN', SPEC, args.reference_cn]
+        inputs = [*(cn_dir(root) for root in lua_roots), SPEC, args.reference_cn]
         if out != ROOT:
             inputs.append(SERVER_SOURCE)
         for source in filter(None, inputs):
@@ -193,7 +250,7 @@ def main():
         with tempfile.TemporaryDirectory(prefix='.cn-export-', dir=out) as staging:
             staged = Path(staging) / 'generated'
             staged.mkdir()
-            count = generate(lua_root, staged, args.reference_cn)
+            count = generate(lua_roots, staged, args.reference_cn, destination)
             publish(staged, out, SERVER_SOURCE)
         print(f'Prepared {count} CN resource files -> {out}')
     if args.zip:

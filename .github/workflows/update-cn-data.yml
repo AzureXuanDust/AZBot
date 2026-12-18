@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       force:
-        description: Force regeneration even when AzurLaneLuaScripts has not changed
+        description: Force regeneration even when the upstream Lua has not changed
         required: false
         type: boolean
         default: false
@@ -43,14 +43,28 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Checkout AzurLaneLuaScripts
+      # 主源 guoh064/AzurLaneLuaScripts（CN/）；某张表在主源反编译失败时按表回落到 baipinaaa/AzurLaneLuaCN（lua/）
+      - name: Checkout AzurLaneLuaScripts (guoh064)
         uses: actions/checkout@v5
         with:
-          repository: AzurLaneTools/AzurLaneLuaScripts
+          repository: guoh064/AzurLaneLuaScripts
           path: AzurLaneLuaScripts
           filter: blob:none
           sparse-checkout: |
             CN
+            versions
+          sparse-checkout-cone-mode: true
+
+      - name: Checkout AzurLaneLuaCN (fallback)
+        uses: actions/checkout@v5
+        with:
+          repository: baipinaaa/AzurLaneLuaCN
+          path: AzurLaneLuaCN
+          filter: blob:none
+          sparse-checkout: |
+            lua/sharecfg
+            lua/sharecfgdata
+            lua/gamecfg
             versions
           sparse-checkout-cone-mode: true
 
@@ -67,6 +81,7 @@ jobs:
         run: |
           python tools/generate_cn.py \
             --lua-root "${GITHUB_WORKSPACE}/AzurLaneLuaScripts" \
+            --lua-root "${GITHUB_WORKSPACE}/AzurLaneLuaCN" \
             --out "${GITHUB_WORKSPACE}" \
             --force
           echo "current_commit=$(git -C AzurLaneLuaScripts rev-parse HEAD)" >> "$GITHUB_OUTPUT"
@@ -145,7 +160,7 @@ jobs:
           gh release create "${VERSION}" \
             "release/Resources-${VERSION}.zip#Resources-${VERSION}.zip" \
             --title "${VERSION}" \
-            --notes "CN data generated from AzurLaneLuaScripts ${{ steps.upstream.outputs.current_commit }}"
+            --notes "CN data generated from guoh064/AzurLaneLuaScripts ${{ steps.upstream.outputs.current_commit }}"
 
       - name: Prune old releases (keep only latest)
         if: steps.commit_generated.outputs.has_changes == 'true'
@@ -158,7 +173,8 @@ jobs:
             | while read -r tag; do
                 if [ -n "${tag}" ] && [ "${tag}" != "${VERSION}" ]; then
                   echo "删除旧 release: ${tag}"
-                  gh release delete "${tag}" --repo "${GITHUB_REPOSITORY}" --cleanup-tag --yes
+                  gh release delete "${tag}" --repo "${GITHUB_REPOSITORY}" --cleanup-tag --yes \
+                    || echo "::warning::清理旧发布 ${tag} 失败（标签可能已被删掉），跳过"
                 fi
               done
 
