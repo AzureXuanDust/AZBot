@@ -1,7 +1,7 @@
 {
   "AzurLaneLuaScripts": {
-    "repository": "AzurLaneTools/AzurLaneLuaScripts",
-    "commit": "9014e557cb84665354e1384b86b0dc13dcca6ba0",
-    "version": "9.8.160"
+    "repository": "guoh064/AzurLaneLuaScripts",
+    "commit": "711a7a53739da582b1190e23ce5872261d024a51",
+    "version": "9.8.166"
   }
 }
