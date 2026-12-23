@@ -9,3 +9,5 @@ The current CN `ship_data_group` GETBOAT links contain 82 special, 147 light and
 The CN source intentionally differs from EN in several entries, including 小贝法 (202181, 01:25:00), 伊13 (317011, 00:33:20), 易北 (406021, 02:22:00), and 霞 from the DOA collaboration (10600031, 02:33:43). These values follow the cited construction table rather than the existing EN JSON.
 
 Source rows and name-to-ID matches are recorded locally in `.cache/cn-serverdata-20261026/build-time-evidence.json`. This file contains no probabilities inferred from construction times.
+
+On 2026-12-23 `scripts/cn_data.py wiki --only build` read [revision 427897](https://wiki.biligame.com/blhx/index.php?title=建造时间&oldid=427897) (2026-12-16) with the same rules: the 480 times are unchanged, and 莫洛托夫 (702131), 锡诺普 (705101), 乔治·莱格 (802051), 诺曼底 (805041), 卡萨尔 (901151) and 克莱蒙梭·META (9705111) were added.

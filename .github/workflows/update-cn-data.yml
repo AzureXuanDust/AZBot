@@ -5,13 +5,18 @@ on:
     paths:
       - 'CN/server/**'
       - 'schema/manifest.json'
-      - 'tools/generate_cn.py'
+      - 'tools/*.py'
       - 'requirements.txt'
       - '.github/workflows/update-cn-data.yml'
   workflow_dispatch:
     inputs:
       force:
         description: Force regeneration even when the upstream Lua has not changed
+        required: false
+        type: boolean
+        default: false
+      server:
+        description: Read the wiki for CN/server now instead of at its random time
         required: false
         type: boolean
         default: false
@@ -68,6 +73,17 @@ jobs:
             versions
           sparse-checkout-cone-mode: true
 
+      # 啾啾动态的评论时间和图片文件名取自 EN 抓包；取不到时已有内容不变，不影响客户端表
+      - name: Checkout belfast (EN capture)
+        continue-on-error: true
+        uses: actions/checkout@v5
+        with:
+          repository: ggmolly/belfast
+          path: belfast
+          filter: blob:none
+          sparse-checkout: data/EN/server
+          sparse-checkout-cone-mode: true
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -86,25 +102,34 @@ jobs:
             --force
           echo "current_commit=$(git -C AzurLaneLuaScripts rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
+      # server 数据很少变：每隔 10~20 天随机读一次 BWIKI；新表带来缺口（新船、新动态）时提前到 1~3 天内。
+      # 下次时间记在 server_update.json。失败只告警，不影响客户端表发布。
+      - name: Update server data
+        continue-on-error: true
+        env:
+          CN_DATA_EN: ${{ github.workspace }}/belfast/data/EN/server
+          NOW: ${{ inputs.server && '--now' || '' }}
+        run: python tools/update_server.py --lua "${GITHUB_WORKSPACE}/AzurLaneLuaScripts" ${NOW}
+
       - name: Show changes
-        run: git status --short -- CN source.json
+        run: git status --short -- CN source.json server_update.json
 
       - name: Commit updated CN data
         id: commit_generated
         env:
           FORCE: ${{ inputs.force || github.event_name == 'push' }}
         run: |
-          # 数据文件（source.json 以外）有变化才触发常规发布；
+          # 数据文件（source.json、server_update.json 以外）有变化才触发常规发布；
           # 手写数据的 push 或 force=true 直接发布，内容以当前 CN 目录为准。
           # '^##' 过滤掉 git status --short 总会打印的分支头。
           data_changes="$(git status --short -- CN | grep -v '^##' || true)"
-          pointer_changed="$(git status --short -- source.json | grep -v '^##' || true)"
+          pointer_changed="$(git status --short -- source.json server_update.json | grep -v '^##' || true)"
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
           if [ -n "${data_changes}" ]; then
-            git add -A CN source.json
+            git add -A CN source.json server_update.json
             git commit -m "chore(data): update generated CN data"
             git push
             echo "has_changes=true" >> "${GITHUB_OUTPUT}"
@@ -112,7 +137,7 @@ jobs:
             echo "手写数据更新或强制运行：发布当前 CN 数据。"
             # 上游指针有变则一并提交，保持变更检测准确
             if [ -n "${pointer_changed}" ]; then
-              git add -A CN source.json
+              git add -A CN source.json server_update.json
               git commit -m "chore(data): track upstream revision for republish"
               git push
             fi
@@ -120,9 +145,9 @@ jobs:
           else
             echo "No generated data changes."
             echo "has_changes=false" >> "${GITHUB_OUTPUT}"
-            # 仅上游指针变化：提交指针但不发布空版本
+            # 仅上游指针或 server 数据的下次更新时间变化：提交但不发布空版本
             if [ -n "${pointer_changed}" ]; then
-              git add -A CN source.json
+              git add -A CN source.json server_update.json
               git commit -m "chore(data): track upstream revision"
               git push
             fi

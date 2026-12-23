@@ -10,6 +10,7 @@
     "ShareCfg/activity_7_day_sign.json": {},
     "ShareCfg/activity_drop_type.json": {},
     "ShareCfg/activity_event_challenge.json": {},
+    "ShareCfg/activity_event_chapter_award.json": {},
     "ShareCfg/activity_event_pt.json": {},
     "ShareCfg/activity_event_worldboss.json": {},
     "ShareCfg/activity_ins_chat_group.json": {},
@@ -17,6 +18,7 @@
     "ShareCfg/activity_ins_redpackage.json": {},
     "ShareCfg/activity_ins_ship_group_template.json": {},
     "ShareCfg/activity_ins_template.json": {},
+    "ShareCfg/activity_level_award.json": {},
     "ShareCfg/activity_map_event_data.json": {},
     "ShareCfg/activity_map_event_list.json": {},
     "ShareCfg/activity_month_sign.json": {},
@@ -296,6 +298,7 @@
       "array": true
     },
     "sharecfgdata/chapter_template.json": {},
+    "sharecfgdata/chapter_template_loop.json": {},
     "sharecfgdata/enemy_data_statistics.json": {},
     "sharecfgdata/equip_data_statistics.json": {},
     "sharecfgdata/equip_data_template.json": {},
