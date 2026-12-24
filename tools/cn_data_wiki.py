@@ -190,10 +190,24 @@ ODDS = '可获得角色换装及对应概率如下'
 
 
 def skin_boxes(wiki, write, _keep):
-    """Skin boxes hold a placeholder item; their notice lists 'ship-「skin」 rate%'."""
+    """Skin boxes hold a placeholder item, whose combination_display is the odds the client
+    shows. For one without, their notice lists 'ship-「skin」 rate%'."""
     file = SERVER / 'drop_packs.json'
     packs = json.loads(file.read_text(encoding='utf-8'))
     named, virtual, items = real_names(), load('item_virtual_data_statistics'), load('item_data_statistics')
+    shown = {str(number): row['combination_display'] for number, row in virtual.items()
+             if row.get('combination_display') and row['name'].startswith('随机') and str(number) not in packs}
+    skins_known, added = load('ship_skin_template'), {}
+    for number, odds in shown.items():
+        if sum(rate for _, rate in odds) != 10000 or any(skin not in skins_known for skin, _ in odds):
+            warn(f'skin box {number}: its combination_display is not used, {odds}')
+            continue
+        added[number] = {'source': f'client item_virtual_data_statistics {number} combination_display', 'groups': [
+            {'weight': rate // 10 if rate % 10 == 0 else rate / 10, 'pool': [[7, skin, 1]]} for skin, rate in odds]}
+        print(f'  skin box {number}: {len(odds)} skins from the client')
+    if write and added:
+        add_packs(file, added)
+    packs |= added
     boxes = {}
     for row in items.values():
         for entry in row.get('display_icon') or []:

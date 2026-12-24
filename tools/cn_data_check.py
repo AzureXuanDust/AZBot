@@ -70,6 +70,13 @@ def check(args):
     pictures = [f'{entry[1]} (activity {number})' for number, row in sorted(activities.items()) if row.get('type') == 43
                 for entry in row.get('config_data') or [] if entry[1] not in server('coloring_awards.json')]
     report('coloring picture awards', pictures, args.all)
+
+    # A shrine event (type 63) names the row whose reward it gives; the client only has its id.
+    counts, gifts = load('activity_event_count'), server('event_count_awards.json')
+    lost = [f'{counts[row["config_id"]]["reward"]} (activity {number})' for number, row in sorted(activities.items())
+            if row.get('type') == 63 and row.get('time') != 'stop' and row.get('config_id') in counts
+            and counts[row['config_id']]['reward'] not in gifts]
+    report('event count awards', lost, args.all)
     stages = {entry[0] for row in load('expedition_daily_template').values() for entry in row.get('expedition_and_lv_limit_list') or []}
     daily = json.loads((SERVER / 'daily_awards.json').read_text(encoding='utf-8'))['stages']
     print(f'daily raids: {len(daily)} of {len(stages)} stages have their counts; the coins of all of them are unpublished')
