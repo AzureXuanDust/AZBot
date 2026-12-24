@@ -107,6 +107,8 @@
 "1014":{"desc":"爪印与尾巴在数据流中浮现，那是来自赛博空间的猫猫问候。\n<color=#A7A7AA>通过提升「宿舍计划」中纳希莫夫海军上将的契合度等级获取</color>","gain_by":"","id":1014,"name":"赛博问候","scene":[],"time_limit_type":0,"time_second":0},
 "1015":{"desc":"深色缎带包裹着圣洁的光泽，花藤蜿蜒的弧度恰似晨祷时指尖划过的轨迹。 \n<color=#A7A7AA>通过提升「宿舍计划」中怨仇的契合度等级获取</color>","gain_by":"","id":1015,"name":"金雀花冠","scene":[],"time_limit_type":0,"time_second":0},
 "1016":{"desc":"玫瑰窗的彩光嵌在暗影里，绚烂与幽暗正在穹顶深处和谐相融。 \n<color=#A7A7AA>通过提升「宿舍计划」中怨仇的契合度等级获取</color>","gain_by":"","id":1016,"name":"绚烂幽光","scene":[],"time_limit_type":0,"time_second":0},
+"1017":{"desc":"机群掠过海浪，熟悉的海空风景，陪着你们留下新的回忆。  \n<color=#A7A7AA>通过提升「宿舍计划」中约克城的契合度等级获取</color>","gain_by":"","id":1017,"name":"海空相随","scene":[],"time_limit_type":0,"time_second":0},
+"1018":{"desc":"星点与羽饰相伴，装点每一次见面时的好心情。 \n<color=#A7A7AA>通过提升「宿舍计划」中约克城的契合度等级获取</color>","gain_by":"","id":1018,"name":"星羽相伴 ","scene":[],"time_limit_type":0,"time_second":0},
 "10001":{"desc":"结晶之中闪烁着双子座的光芒，献给勇于挑战极限的指挥官！\n<color=#A7A7AA>通过参与「限界挑战」获取 （23.06.15-23.06.30）</color>","gain_by":"","id":10001,"name":"限界的挑战者·双子座","scene":[],"time_limit_type":0,"time_second":0},
 "10002":{"desc":"结晶之中闪烁着巨蟹座的光芒，献给勇于挑战极限的指挥官！\n<color=#A7A7AA>通过参与「限界挑战」获取 （23.07.01-23.07.31）</color>","gain_by":"","id":10002,"name":"限界的挑战者·巨蟹座","scene":[],"time_limit_type":0,"time_second":0},
 "10003":{"desc":"结晶之中闪烁着狮子座的光芒，献给勇于挑战极限的指挥官！\n<color=#A7A7AA>通过参与「限界挑战」获取 （23.08.01-23.08.31）</color>","gain_by":"","id":10003,"name":"限界的挑战者·狮子座","scene":[],"time_limit_type":0,"time_second":0},

@@ -28,5 +28,9 @@
 "27":{"id":27,"message":["yuanchou_1_1"],"npc_reply":[27]},
 "28":{"id":28,"message":["yuanchou_1_2"],"npc_reply":[28]},
 "29":{"id":29,"message":["yuanchou_2_1"],"npc_reply":[29]},
-"30":{"id":30,"message":["yuanchou_2_2"],"npc_reply":[30]}
+"30":{"id":30,"message":["yuanchou_2_2"],"npc_reply":[30]},
+"31":{"id":31,"message":["yuekechengII_1_1"],"npc_reply":[31]},
+"32":{"id":32,"message":["yuekechengII_1_2"],"npc_reply":[32]},
+"33":{"id":33,"message":["yuekechengII_2_1"],"npc_reply":[33]},
+"34":{"id":34,"message":["yuekechengII_2_2"],"npc_reply":[34]}
 }
